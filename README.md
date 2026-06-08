@@ -114,6 +114,8 @@ From any service directory:
 
 ## Run
 
+### Option 1: Command line (Maven wrapper)
+
 Start each service in a separate terminal. All four can run at the same time on different ports.
 
 ```powershell
@@ -134,6 +136,43 @@ cd order-service
 .\mvnw.cmd spring-boot:run
 ```
 
+### Option 2: IntelliJ IDEA Education Edition
+
+1. **Open the project**
+   - Launch IntelliJ IDEA Education Edition.
+   - Go to **File → Open** and select the `Lab4` folder.
+   - When prompted, choose **Open as Project** (or **Trust Project** if asked).
+
+2. **Import Maven modules**
+   - IntelliJ should detect all four Maven projects (`employee-service`, `customer-service`, `product-service`, `order-service`) automatically.
+   - If Maven import does not start, open the **Maven** tool window (**View → Tool Windows → Maven**) and click the refresh icon on each service.
+   - Wait for dependencies to download and indexing to finish.
+
+3. **Set the JDK**
+   - Go to **File → Project Structure → Project**.
+   - Set **SDK** to **Java 21**. If Java 21 is not listed, click **Add SDK → Download JDK** and select version 21.
+
+4. **Configure MongoDB** (required before running)
+   - In each service, open `src/main/resources/application.properties`.
+   - Replace the placeholder `username:password` with your MongoDB Atlas credentials.
+
+5. **Run each microservice**
+   - Navigate to the main application class in each service:
+     - `employee-service` → `EmployeeServiceApplication.java`
+     - `customer-service` → `CustomerServiceApplication.java`
+     - `product-service` → `ProductServiceApplication.java`
+     - `order-service` → `OrderServiceApplication.java`
+   - Right-click the file and select **Run '…Application'**.
+   - Repeat for all four services. Each opens in its own **Run** tab.
+
+6. **Run multiple services at once**
+   - After the first service is running, use **Run → Run…** (or the green play button) to start the remaining application classes.
+   - All four services must be running before testing the order API, since orders reference employee, customer, and product IDs.
+
+7. **Verify startup**
+   - Check the **Run** console for each service. You should see messages like `Tomcat initialized with port 9001` (or 9002, 9003, 9004).
+   - If a service fails to start, check the Troubleshooting section below.
+
 ## API Endpoints
 
 Each service exposes two endpoints: create (POST) and get by ID (GET).
@@ -148,6 +187,7 @@ GET  http://localhost:9001/employees/{id}
 **Create employee — request body:**
 ```json
 {
+  "id": "emp-001",
   "name": "Alice Johnson",
   "designation": "Software Engineer",
   "salary": 75000
@@ -164,6 +204,7 @@ GET  http://localhost:9002/customers/{id}
 **Create customer — request body:**
 ```json
 {
+  "id": "cust-001",
   "name": "Bob Smith",
   "address": "123 Main St, Springfield",
   "age": 30
@@ -180,6 +221,7 @@ GET  http://localhost:9003/products/{id}
 **Create product — request body:**
 ```json
 {
+  "id": "prod-001",
   "name": "Laptop",
   "description": "15-inch business laptop",
   "price": 999.99
@@ -196,6 +238,7 @@ GET  http://localhost:9004/orders/{id}
 **Create order — request body:**
 ```json
 {
+  "id": "order-001",
   "customerId": "cust-001",
   "productId": "prod-001",
   "quantity": 2,
@@ -206,12 +249,104 @@ GET  http://localhost:9004/orders/{id}
 
 ## Example Workflow
 
-1. Start all four services.
-2. Create an employee via `POST /employees/`.
-3. Create a customer via `POST /customers/`.
-4. Create a product via `POST /products/`.
-5. Create an order using the returned IDs from steps 2–4 via `POST /orders/`.
-6. Retrieve any record with the corresponding `GET /{resource}/{id}` endpoint.
+1. Start all four services (command line or IntelliJ IDEA).
+2. Create an employee via `POST /employees/` using `"id": "emp-001"`.
+3. Create a customer via `POST /customers/` using `"id": "cust-001"`.
+4. Create a product via `POST /products/` using `"id": "prod-001"`.
+5. Create an order via `POST /orders/` using `"id": "order-001"` and the IDs from steps 2–4.
+6. Retrieve any record with the corresponding `GET /{resource}/{id}` endpoint (e.g. `GET /customers/cust-001`).
+
+## Testing with Postman
+
+### Setup
+
+1. Download and install [Postman](https://www.postman.com/downloads/).
+2. Ensure all four microservices are running.
+3. In Postman, click **New → HTTP Request** to create a request.
+
+### General steps for each request
+
+1. Select the HTTP method (**POST** or **GET**).
+2. Enter the full URL (e.g. `http://localhost:9002/customers/`).
+3. For **POST** requests:
+   - Open the **Body** tab.
+   - Select **raw**.
+   - Choose **JSON** from the format dropdown.
+   - Paste the JSON body from the examples below.
+4. Click **Send**.
+5. Check the response in the lower panel. A successful create returns the saved object with all fields.
+
+### Postman requests to create
+
+**1. Create Employee**
+- Method: `POST`
+- URL: `http://localhost:9001/employees/`
+- Body:
+```json
+{
+  "id": "emp-001",
+  "name": "Alice Johnson",
+  "designation": "Software Engineer",
+  "salary": 75000
+}
+```
+
+**2. Create Customer**
+- Method: `POST`
+- URL: `http://localhost:9002/customers/`
+- Body:
+```json
+{
+  "id": "cust-001",
+  "name": "Bob Smith",
+  "address": "123 Main St, Springfield",
+  "age": 30
+}
+```
+
+**3. Create Product**
+- Method: `POST`
+- URL: `http://localhost:9003/products/`
+- Body:
+```json
+{
+  "id": "prod-001",
+  "name": "Laptop",
+  "description": "15-inch business laptop",
+  "price": 999.99
+}
+```
+
+**4. Create Order** (run after steps 1–3)
+- Method: `POST`
+- URL: `http://localhost:9004/orders/`
+- Body:
+```json
+{
+  "id": "order-001",
+  "customerId": "cust-001",
+  "productId": "prod-001",
+  "quantity": 2,
+  "employeeId": "emp-001",
+  "orderDate": "2026-06-08T10:30:00"
+}
+```
+
+### Postman requests to retrieve by ID
+
+| Method | URL |
+|--------|-----|
+| GET | `http://localhost:9001/employees/emp-001` |
+| GET | `http://localhost:9002/customers/cust-001` |
+| GET | `http://localhost:9003/products/prod-001` |
+| GET | `http://localhost:9004/orders/order-001` |
+
+For GET requests, no body is needed. Click **Send** and verify the response matches the record you created.
+
+### Optional: Save as a Postman Collection
+
+1. Click **Save** on each request and name it (e.g. "Create Employee", "Get Customer by ID").
+2. Group all requests into a collection named **Lab4 Microservices** for easy re-testing.
 
 ## Testing with curl
 
@@ -219,10 +354,10 @@ GET  http://localhost:9004/orders/{id}
 # Create a customer
 curl -X POST http://localhost:9002/customers/ \
   -H "Content-Type: application/json" \
-  -d "{\"name\":\"Bob Smith\",\"address\":\"123 Main St\",\"age\":30}"
+  -d "{\"id\":\"cust-001\",\"name\":\"Bob Smith\",\"address\":\"123 Main St\",\"age\":30}"
 
 # Get a customer by ID
-curl http://localhost:9002/customers/<id>
+curl http://localhost:9002/customers/cust-001
 ```
 
 ## Troubleshooting
